@@ -57,3 +57,6 @@ footer{max-width:72rem;margin:1.25rem auto 0;padding:0 1.25rem}
 footer p{max-width:75ch;margin:.3rem 0}footer a{color:inherit;margin-right:1rem}
 @media (max-width:820px){.split{grid-template-columns:1fr}.split>section+section{border-left:0;border-top:2px dashed var(--ink)}.doses li{grid-template-columns:4rem 1fr 5.4rem}h1{font-size:2.1rem}.today{display:none}nav button{padding-inline:.7rem}}
 @media (max-width:420px){.top{padding:0 .5rem}.row{grid-template-columns:1fr}}
+
+.doctors{list-style:none;padding:0;margin:.5rem 0 0}.doctors li{display:grid;grid-template-columns:1fr auto;gap:0 1rem;padding:.45rem 0;border-top:1px solid currentColor}.doctors small{grid-column:1/-1}#doctor input,#doctor select{width:auto;flex:1 1 11rem}[data-site],[data-doctor]{min-width:11rem}
+#doctor{margin-top:1rem}td .quiet{white-space:nowrap}

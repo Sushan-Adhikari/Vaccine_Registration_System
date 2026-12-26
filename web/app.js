@@ -102,7 +102,14 @@ function cardView() {
       <dl><dt>Name</dt><dd>${esc(p.name)}</dd><dt>Age</dt><dd>${p.age}</dd><dt>Lives in</dt><dd>${esc(p.location || 'Not given')}</dd><dt>Phone</dt><dd>${esc(p.phone)}</dd></dl>
       <ol class="doses">${rows.join('')}</ol>
     </section>
-    <section>${side}<p style="margin-top:2.5rem"><button class="link" id="signout">Sign out</button></p></section></div>`;
+    <section>${side}${doctorsFor(open?.siteId)}<p style="margin-top:2.5rem"><button class="link" id="signout">Sign out</button></p></section></div>`;
+}
+
+// With a booking, the doctors of that clinic. Without one, all of them.
+function doctorsFor(site) {
+  const cat = cpp.catalogue(), list = cat.doctors.filter(d => !site || d.site === site);
+  if (!list.length) return '';
+  return `<h3>Ask a doctor</h3><ul class="doctors">${list.map(d => `<li><b>${esc(d.name)}</b><span>${esc(d.phone)}</span><small>${esc(cat.sites.find(s => s.id === d.site).name)}</small></li>`).join('')}</ul>`;
 }
 
 function drawClinics() {
@@ -122,8 +129,10 @@ function deskView() {
   const cat = cpp.catalogue(), open = cpp.bookings().filter(b => b.status === 'booked').sort((a, b) => a.day - b.day);
   return `<h2>Clinic desk</h2><p>The staff side. It is open to everyone here so you can try it.</p>
     <h3>Stock</h3><div class="scroll"><table><thead><tr><th>Clinic</th>${cat.vaccines.map(v => `<th>${esc(v.name)}</th>`).join('')}</tr></thead>
-    <tbody>${cat.sites.map(s => `<tr><td><b>${esc(s.name)}</b><br>${s.capacity} people a day</td>${cat.vaccines.map(v => `<td><input type="number" min="0" value="${s.stock[v.id]}" data-stock="${s.id},${v.id}" aria-label="${esc(v.name)} at ${esc(s.name)}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <tbody>${cat.sites.map(s => `<tr><td><input value="${esc(s.name)}" data-site="${s.id}" aria-label="Name of the clinic"><br>${s.capacity} people a day</td>${cat.vaccines.map(v => `<td><input type="number" min="0" value="${s.stock[v.id]}" data-stock="${s.id},${v.id}" aria-label="${esc(v.name)} at ${esc(s.name)}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <h3>Upcoming appointments</h3>${open.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Person</th><th>Vaccine</th><th>Clinic</th><th></th></tr></thead><tbody>${open.map(b => `<tr><td>${fmt(b.day)}</td><td>${esc(b.name)}</td><td>${esc(b.vaccine)}, dose ${b.dose}</td><td>${esc(b.site)}</td><td><button class="quiet" data-give="${b.id}">Mark as given</button></td></tr>`).join('')}</tbody></table></div>` : '<p>Nobody is booked. Book a dose from My card and it will show up here.</p>'}
+    <h3>Doctors</h3>${cat.doctors.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Phone</th><th>Clinic</th><th></th></tr></thead><tbody>${cat.doctors.map(d => `<tr><td><input value="${esc(d.name)}" data-doctor="${d.id}" data-part="name" aria-label="Name"></td><td><input value="${esc(d.phone)}" data-doctor="${d.id}" data-part="phone" aria-label="Phone of ${esc(d.name)}"></td><td>${esc(cat.sites.find(s => s.id === d.site).name)}</td><td><button class="quiet" data-remove="${d.id}">Remove</button></td></tr>`).join('')}</tbody></table></div>` : '<p>There are no doctors yet.</p>'}
+    <form id="doctor" class="acts"><input name="name" required aria-label="Name of a new doctor" placeholder="Name"><input name="phone" required aria-label="Phone of the new doctor" placeholder="Phone"><select name="site" aria-label="Clinic of the new doctor">${cat.sites.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><button class="go">Add doctor</button></form>
     <h3>Find a person</h3><form id="find" class="acts"><input name="q" aria-label="Name or phone number" placeholder="Start of a name, or a full phone number" style="max-width:24rem"><button class="go">Search</button></form><div id="found"></div>`;
 }
 
@@ -160,6 +169,8 @@ document.addEventListener('submit', ev => {
     run(cpp.book(state.user.username, +f.vaccine, +f.site, state.today, state.today), b => `Booked for ${fmt(b.day)} at ${b.site}.`);
   } else if (id === 'emergency') {
     run(cpp.addEmergency(f.name, f.reason, +f.severity), `${f.name} is in the queue.`);
+  } else if (id === 'doctor') {
+    run(cpp.addDoctor(f.name, f.phone, +f.site), `${f.name} was added.`);
   } else if (id === 'find') {
     const hits = cpp.search(f.q);
     document.getElementById('found').innerHTML = hits.length ? `<ul>${hits.map(p => `<li><b>${esc(p.name)}</b>, ${p.age}, ${esc(p.phone)}</li>`).join('')}</ul>` : '<p>No match. Try the first few letters of a name.</p>';
@@ -174,6 +185,7 @@ document.addEventListener('click', ev => {
   else if (b.dataset.jump) skipTo(+b.dataset.jump);
   else if (b.dataset.give) { state.fresh = +b.dataset.give; run(cpp.markGiven(+b.dataset.give, state.today), 'Dose recorded.'); }
   else if (b.dataset.cancel) run(cpp.cancel(+b.dataset.cancel), 'Booking cancelled. The dose is back in stock.');
+  else if (b.dataset.remove) run(cpp.removeDoctor(+b.dataset.remove), 'Doctor removed.');
   else if (b.id === 'next') run(cpp.nextEmergency(), n => `Calling ${n}.`);
   else if (b.id === 'signout') { state.user = null; persist(); say('Signed out.'); draw(); }
   else if (b.id === 'sample') {
@@ -189,6 +201,12 @@ document.addEventListener('click', ev => {
 
 document.addEventListener('change', ev => {
   if (ev.target.name === 'vaccine') drawClinics();
+  if (ev.target.dataset.site && !run(cpp.renameSite(+ev.target.dataset.site, ev.target.value), 'Clinic renamed.')) draw();
+  if (ev.target.dataset.doctor) {
+    const d = cpp.catalogue().doctors.find(x => x.id === +ev.target.dataset.doctor);
+    d[ev.target.dataset.part] = ev.target.value;
+    if (!run(cpp.editDoctor(d.id, d.name, d.phone), 'Doctor updated.')) draw();
+  }
   if (ev.target.dataset.stock) {
     const [s, v] = ev.target.dataset.stock.split(',').map(Number);
     if (!run(cpp.setStock(s, v, Math.trunc(+ev.target.value)), 'Stock updated.')) draw();

@@ -128,6 +128,21 @@ static void test_search() {
     CHECK(r.find_by_phone("0").empty());
 }
 
+static void test_doctors() {
+    auto r = demo_registry(10);
+    const int site = r.sites().begin()->first, before = static_cast<int>(r.doctors().size());
+    const int id = r.add_doctor({0, "  Dr. Maya Gurung ", "01-000-0199", site});
+    CHECK(r.doctors().at(id).name == "Dr. Maya Gurung" && r.doctors().at(id).site == site);
+    CHECK(throws([&] { r.add_doctor({0, "Dr. Nobody", "01-000-0198", 999}); }, "Unknown vaccination site"));
+    CHECK(throws([&] { r.add_doctor({0, "Dr. Nobody", "call me", site}); }, "valid phone"));
+    CHECK(throws([&] { r.edit_doctor(id, " ", "01-000-0198"); }, "name"));
+    CHECK(static_cast<int>(r.doctors().size()) == before + 1);
+    r.edit_doctor(id, "Dr. Maya\tGurung", "01-000-0197");
+    CHECK(Registry::load(r.save()).doctors().at(id).phone == "01-000-0197" && Registry::load(r.save()).save() == r.save());
+    r.remove_doctor(id);
+    CHECK(throws([&] { r.remove_doctor(id); }, "Unknown doctor"));
+}
+
 static void test_save_and_load() {
     auto r = demo_registry(10);
     add(r, "tabby", 40, "Tab\tand\nnewline \\ name");
@@ -189,6 +204,7 @@ int main() {
     test_capacity();
     test_emergencies();
     test_search();
+    test_doctors();
     test_save_and_load();
     test_invariants();
     std::cout << checks - failures << " of " << checks << " checks passed\n";

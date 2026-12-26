@@ -27,6 +27,12 @@ bool valid_username(const std::string& u) {
            });
 }
 
+bool valid_phone(const std::string& p) {
+    return p.size() >= 7 && std::all_of(p.begin(), p.end(), [](unsigned char c) {
+               return std::isdigit(c) || c == '+' || c == '-' || c == ' ';
+           });
+}
+
 std::string esc(const std::string& s) {
     std::string o;
     for (char c : s) {
@@ -87,10 +93,7 @@ void Registry::register_person(Person p, const std::string& password, const std:
     if (people_.count(p.username)) throw Error("That username is taken");
     if (p.name.empty()) throw Error("Enter a full name");
     if (p.age < 0 || p.age > 120) throw Error("Age must be between 0 and 120");
-    if (p.phone.size() < 7 || !std::all_of(p.phone.begin(), p.phone.end(), [](unsigned char c) {
-            return std::isdigit(c) || c == '+' || c == '-' || c == ' ';
-        }))
-        throw Error("Enter a valid phone number");
+    if (!valid_phone(p.phone)) throw Error("Enter a valid phone number");
     if (by_phone_.count(p.phone)) throw Error("That phone number is already registered");
     if (password.size() < 8) throw Error("Passwords need at least 8 characters");
     if (salt.size() < 8) throw Error("Salt is too short");
@@ -166,6 +169,34 @@ void Registry::set_stock(int site, int vaccine, int count) {
 int Registry::stock(int site, int vaccine) const {
     const auto it = stock_.find({site, vaccine});
     return it == stock_.end() ? 0 : it->second;
+}
+
+// ---------------------------------------------------------------- doctors
+
+int Registry::add_doctor(Doctor d) {
+    site_at(d.site);
+    d.id = next_id_;
+    doctors_[d.id] = d;
+    try {
+        edit_doctor(d.id, d.name, d.phone);
+    } catch (...) {
+        doctors_.erase(d.id);
+        throw;
+    }
+    return next_id_++;
+}
+
+void Registry::edit_doctor(int id, const std::string& name, const std::string& phone) {
+    const auto it = doctors_.find(id);
+    if (it == doctors_.end()) throw Error("Unknown doctor");
+    if (trim(name).empty()) throw Error("Enter the doctor's name");
+    if (!valid_phone(trim(phone))) throw Error("Enter a valid phone number");
+    it->second.name = trim(name);
+    it->second.phone = trim(phone);
+}
+
+void Registry::remove_doctor(int id) {
+    if (doctors_.erase(id) == 0) throw Error("Unknown doctor");
 }
 
 // ---------------------------------------------------------------- booking
@@ -320,6 +351,8 @@ std::string Registry::save() const {
         o << "vaccine\t" << id << '\t' << esc(v.name) << '\t' << v.doses << '\t' << v.gap_days << '\t' << v.min_age << '\n';
     for (const auto& [id, s] : sites_)
         o << "site\t" << id << '\t' << esc(s.name) << '\t' << esc(s.district) << '\t' << s.daily_capacity << '\n';
+    for (const auto& [id, d] : doctors_)
+        o << "doctor\t" << id << '\t' << esc(d.name) << '\t' << esc(d.phone) << '\t' << d.site << '\n';
     for (const auto& [k, n] : stock_) o << "stock\t" << k.first << '\t' << k.second << '\t' << n << '\n';
     for (const auto& [u, p] : people_)
         o << "person\t" << u << '\t' << esc(p.name) << '\t' << esc(p.gender) << '\t' << esc(p.location) << '\t'
@@ -356,6 +389,10 @@ Registry Registry::load(const std::string& text, unsigned iterations) {
             need(5);
             const int id = to_int(f[1]);
             r.sites_[id] = {id, f[2], f[3], to_int(f[4])};
+        } else if (f[0] == "doctor") {
+            need(5);
+            const int id = to_int(f[1]);
+            r.doctors_[id] = {id, f[2], f[3], r.site_at(to_int(f[4])).id};
         } else if (f[0] == "stock") {
             need(4);
             r.set_stock(to_int(f[1]), to_int(f[2]), to_int(f[3]));
@@ -402,6 +439,10 @@ Registry demo_registry(unsigned iterations) {
     const int vac_ids[5] = {az, jj, pf, cs, vc};
     for (int i = 0; i < 3; ++i)
         for (int j = 0; j < 5; ++j) r.set_stock(site_ids[i], vac_ids[j], counts[i][j]);
+    // Made-up people and numbers.
+    r.add_doctor({0, "Dr. Anita Karki", "01-000-0101", a});
+    r.add_doctor({0, "Dr. Bishal Rai", "01-000-0102", b});
+    r.add_doctor({0, "Dr. Chandani Shah", "01-000-0103", c});
     return r;
 }
 

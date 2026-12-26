@@ -30,6 +30,12 @@ struct Site {
     int daily_capacity = 20;
 };
 
+struct Doctor {
+    int id = 0;
+    std::string name, phone;
+    int site = 0;
+};
+
 struct Person {
     std::string username, name, gender, location, phone;
     int age = 0;
@@ -84,6 +90,12 @@ public:
     const std::map<int, Vaccine>& vaccines() const { return vaccines_; }
     const std::map<int, Site>& sites() const { return sites_; }
 
+    // Doctors people can call
+    int add_doctor(Doctor d);
+    void edit_doctor(int id, const std::string& name, const std::string& phone);
+    void remove_doctor(int id);
+    const std::map<int, Doctor>& doctors() const { return doctors_; }
+
     // Booking
     Eligibility eligibility(const std::string& username, Day today) const;
     Day first_free_day(int site, Day from) const;
@@ -118,6 +130,7 @@ private:
     std::map<std::string, Person> people_;
     std::map<int, Vaccine> vaccines_;
     std::map<int, Site> sites_;
+    std::map<int, Doctor> doctors_;
     std::map<std::pair<int, int>, int> stock_;
     std::map<int, Booking> bookings_;
     std::map<std::pair<int, int>, Emergency> emergencies_;      // key: (-severity, id)

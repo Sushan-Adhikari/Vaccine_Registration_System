@@ -71,7 +71,7 @@ val sign_in(const std::string& username, const std::string& password) {
 }
 
 val catalogue() {
-    val out = val::object(), sites = val::array(), vaccines = val::array();
+    val out = val::object(), sites = val::array(), vaccines = val::array(), doctors = val::array();
     for (const auto& [id, v] : reg.vaccines()) {
         val o = val::object();
         o.set("id", id);
@@ -91,6 +91,15 @@ val catalogue() {
         o.set("stock", stock);
         sites.call<void>("push", o);
     }
+    for (const auto& [id, d] : reg.doctors()) {
+        val o = val::object();
+        o.set("id", id);
+        o.set("name", d.name);
+        o.set("phone", d.phone);
+        o.set("site", d.site);
+        doctors.call<void>("push", o);
+    }
+    out.set("doctors", doctors);
     out.set("vaccines", vaccines);
     out.set("sites", sites);
     return out;
@@ -115,6 +124,11 @@ val book(const std::string& u, int vaccine, int site, int wanted, int today) {
 val cancel(int id) { return guarded([&] { reg.cancel(id); return val(true); }); }
 val mark_given(int id, int today) { return guarded([&] { reg.mark_given(id, today); return val(true); }); }
 val set_stock(int site, int vaccine, int n) { return guarded([&] { reg.set_stock(site, vaccine, n); return val(true); }); }
+
+val rename_site(int site, const std::string& name) { return guarded([&] { reg.rename_site(site, name); return val(true); }); }
+val add_doctor(const std::string& n, const std::string& p, int site) { return guarded([&] { return val(reg.add_doctor({0, n, p, site})); }); }
+val edit_doctor(int id, const std::string& n, const std::string& p) { return guarded([&] { reg.edit_doctor(id, n, p); return val(true); }); }
+val remove_doctor(int id) { return guarded([&] { reg.remove_doctor(id); return val(true); }); }
 
 val history(const std::string& u) {
     val out = val::array();
@@ -165,6 +179,10 @@ EMSCRIPTEN_BINDINGS(vax) {
     function("cancel", &cancel);
     function("markGiven", &mark_given);
     function("setStock", &set_stock);
+    function("renameSite", &rename_site);
+    function("addDoctor", &add_doctor);
+    function("editDoctor", &edit_doctor);
+    function("removeDoctor", &remove_doctor);
     function("history", &history);
     function("bookings", &bookings);
     function("search", &search);

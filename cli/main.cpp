@@ -115,6 +115,11 @@ void show_stock(const vax::Registry& r) {
     }
 }
 
+void show_doctors(const vax::Registry& r) {
+    for (const auto& [id, d] : r.doctors())
+        std::cout << "  [" << id << "] " << d.name << ", " << r.sites().at(d.site).name << ", " << d.phone << "\n";
+}
+
 void show_history(const vax::Registry& r, const std::string& user) {
     static const char* status[] = {"booked", "given", "cancelled"};
     for (const auto& b : r.history(user))
@@ -124,7 +129,7 @@ void show_history(const vax::Registry& r, const std::string& user) {
 
 void user_menu(vax::Registry& r, const std::string& user) {
     for (;;) {
-        std::cout << "\nSigned in as " << r.person(user).name << "\n1 Stock by site   2 Book   3 My bookings   4 Cancel a booking   0 Sign out\n";
+        std::cout << "\nSigned in as " << r.person(user).name << "\n1 Stock by site   2 Book   3 My bookings   4 Cancel a booking   5 Contact a doctor   0 Sign out\n";
         try {
             switch (ask_int("Choose")) {
                 case 1: show_stock(r); break;
@@ -147,6 +152,7 @@ void user_menu(vax::Registry& r, const std::string& user) {
                     std::cout << "Cancelled\n";
                     break;
                 }
+                case 5: show_doctors(r); break;
                 case 0: return;
                 default: std::cout << "Choose a number from the menu.\n";
             }
@@ -160,7 +166,7 @@ void user_menu(vax::Registry& r, const std::string& user) {
 void staff_menu(vax::Registry& r) {
     for (;;) {
         std::cout << "\nStaff\n1 Stock   2 Set stock   3 Rename a site   4 Find by name   5 Find by phone\n"
-                     "6 Mark a dose as given   7 Emergency queue   8 Call next emergency   0 Back\n";
+                     "6 Mark a dose as given   7 Emergency queue   8 Call next emergency\n9 Doctors   10 Add a doctor   11 Edit a doctor   12 Remove a doctor   0 Back\n";
         try {
             switch (ask_int("Choose")) {
                 case 1: show_stock(r); break;
@@ -193,6 +199,22 @@ void staff_menu(vax::Registry& r) {
                     for (const auto& e : r.emergency_queue()) std::cout << "  severity " << e.severity << "  " << e.name << "  " << e.reason << "\n";
                     break;
                 case 8: std::cout << "Call " << r.next_emergency().name << "\n"; break;
+                case 9: show_doctors(r); break;
+                case 10: {
+                    show_stock(r);
+                    const int s = ask_int("Site number");
+                    const auto name = ask("Name");
+                    r.add_doctor({0, name, ask("Phone"), s});
+                    break;
+                }
+                case 11: {
+                    show_doctors(r);
+                    const int id = ask_int("Doctor number");
+                    const auto name = ask("Name");
+                    r.edit_doctor(id, name, ask("Phone"));
+                    break;
+                }
+                case 12: show_doctors(r); r.remove_doctor(ask_int("Doctor number")); break;
                 case 0: return;
                 default: std::cout << "Choose a number from the menu.\n";
             }

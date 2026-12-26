@@ -13,9 +13,9 @@ I first wrote this in 2023 as my second-semester C++ project at Kathmandu Univer
 ## How to use it
 
 1. Press **Try it with a sample card**, or fill in a new card. Made-up details are fine, because everything stays in your browser.
-2. Choose a vaccine and a clinic, then press **Book**. The first free day is picked for you, with the right gap after the last dose.
+2. Choose a vaccine and a clinic, then press **Book**. The doctors you can call are listed below. The first free day is picked for you, with the right gap after the last dose.
 3. Press **Go to the appointment**, then **Get the dose**. The page moves to that day and stamps your card.
-4. Open **Clinic desk** to change the stock, see who is booked or find a person by name or phone. If a clinic has no stock, nobody can book there.
+4. Open **Clinic desk** to change the stock, rename a clinic, edit the doctors people can call, see who is booked or find a person by name or phone. If a clinic has no stock, nobody can book there.
 5. Open **Emergencies** to add cases and call the most severe one first.
 
 ![The clinic desk, with stock for each clinic and upcoming appointments](screenshot-desk.png)
@@ -30,7 +30,7 @@ I first wrote this in 2023 as my second-semester C++ project at Kathmandu Univer
 | Stock was reduced before the booking was finished, and could go below zero | Everything is checked first, then changed together |
 | Any dose could be booked at any time | Same vaccine for the primary course, minimum gaps, age limits, daily clinic capacity |
 | Emergencies were a plain list | Ordered by severity, then by arrival |
-| No tests | 46 checks, run with address and undefined-behaviour sanitizers |
+| No tests | 53 checks, run with address and undefined-behaviour sanitizers |
 
 ## How it is built
 
@@ -53,7 +53,7 @@ You need a C++17 compiler and Make. The web app also needs [Emscripten](https://
 ```bash
 git clone https://github.com/Sushan-Adhikari/Vaccine_Registration_System.git
 cd Vaccine_Registration_System
-make test     # build and run the tests, which should end with "46 of 46 checks passed"
+make test     # build and run the tests, which should end with "53 of 53 checks passed"
 make && ./build/vaccine   # the terminal app
 make serve    # the web app on http://localhost:8011
 ```
