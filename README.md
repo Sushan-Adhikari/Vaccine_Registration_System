@@ -1,3 +1,5 @@
+<img src="web/logo.svg" width="56" alt="">
+
 # Vaccine registration
 
 A vaccine booking system in C++17. The same code runs as a terminal program and, compiled to WebAssembly, as a web app.
