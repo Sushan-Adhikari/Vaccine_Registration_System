@@ -11,21 +11,18 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1><img src="logo.svg" alt="" width="32" height="32"> Vaccine registration</h1>
-  <nav aria-label="Views">
+<div class="top">
+  <nav aria-label="Pages">
     <button data-view="card" aria-current="page">My card</button>
     <button data-view="desk">Clinic desk</button>
     <button data-view="queue">Emergencies</button>
   </nav>
-  <div class="clock" role="group" aria-label="Demo clock">
-    <span>Today is <strong id="today"></strong></span>
-    <button id="skip7">Skip a week</button>
-    <button id="skip30">Skip 30 days</button>
-  </div>
-</header>
-<p id="notice" role="status" aria-live="polite"></p>
-<main id="main"><p class="loading">Loading the C++ module…</p></main>
+  <p class="today">Today is <strong id="today"></strong></p>
+</div>
+<div class="book">
+  <p id="notice" role="status" aria-live="polite"></p>
+  <main id="main"><p class="loading">Loading the C++ module…</p></main>
+</div>
 <footer>
   <p>The booking rules, stock, search and password hashing on this page are C++17 compiled to WebAssembly. Your data stays in this browser. This is a student project with made-up clinics and simplified dose rules, not medical advice.</p>
   <p><a href="https://github.com/Sushan-Adhikari/Vaccine_Registration_System">Source code</a> <a href="https://www.sushanadhikari.com.np/">Sushan Adhikari</a> <button id="reset" class="link">Clear all data</button></p>

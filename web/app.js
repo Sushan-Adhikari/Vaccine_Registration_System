@@ -32,9 +32,21 @@ function run(result, message) {
 function cardView() {
   if (!state.user) return `
     <div class="split">
-      <section>
-        <h2>Get your vaccination card</h2>
-        <p>Create an account to book a dose. Everything stays in this browser, so made-up details are fine.</p>
+      <section class="cover">
+        <img src="logo.svg" alt="" width="112" height="112">
+        <h1>Vaccination card</h1>
+        <p>Book your doses, collect the stamps, and see when the next one is due.</p>
+        <button type="button" class="go" id="sample">Try it with a sample card</button>
+      </section>
+      <section>${state.returning ? `
+        <h2>Open your card</h2>
+        <form id="signin">
+          <label>Username<input name="username" required autocomplete="username"></label>
+          <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+          <button class="go">Sign in</button>
+        </form>
+        <p><button class="link" data-returning="">I need a new card</button></p>` : `
+        <h2>Fill in a new card</h2>
         <form id="signup">
           <label>Full name<input name="name" required autocomplete="name"></label>
           <div class="row">
@@ -46,16 +58,9 @@ function cardView() {
             <label>Username<input name="username" required autocomplete="username"></label>
             <label>Password<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
           </div>
-          <div class="acts"><button class="go">Create account</button><button type="button" class="quiet" id="sample">Use a sample person</button></div>
+          <button class="go">Make my card</button>
         </form>
-      </section>
-      <section>
-        <h2>Already have one?</h2>
-        <form id="signin">
-          <label>Username<input name="username" required autocomplete="username"></label>
-          <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
-          <button class="go">Sign in</button>
-        </form>
+        <p>Everything stays in this browser, so made-up details are fine. <button class="link" data-returning="1">I already have a card</button></p>`}
       </section>
     </div>`;
 
@@ -77,7 +82,7 @@ function cardView() {
     const due = state.today >= open.day;
     side = `<h2>${due ? 'Your appointment is today' : `Your appointment is on ${fmt(open.day)}`}</h2>
       <p>${esc(open.vaccine)} at ${esc(open.site)}.</p>
-      <div class="acts">${due ? `<button class="go" data-give="${open.id}">Get the dose</button>` : `<button class="go" data-jump="${open.day}">Skip to that day</button>`}
+      <div class="acts">${due ? `<button class="go" data-give="${open.id}">Get the dose</button>` : `<button class="go" data-jump="${open.day}">Go to the appointment</button>`}
       <button class="quiet" data-cancel="${open.id}">Cancel booking</button></div>`;
   } else if (!e.ok) {
     side = `<h2>You are all done</h2><p>${esc(e.reason)}</p>`;
@@ -93,7 +98,7 @@ function cardView() {
       </form>`;
   }
   return `<div class="split">
-    <section class="vcard"><h2>Certificate of vaccination</h2>
+    <section class="vcard"><h1>Vaccination card</h1>
       <dl><dt>Name</dt><dd>${esc(p.name)}</dd><dt>Age</dt><dd>${p.age}</dd><dt>Lives in</dt><dd>${esc(p.location || 'Not given')}</dd><dt>Phone</dt><dd>${esc(p.phone)}</dd></dl>
       <ol class="doses">${rows.join('')}</ol>
     </section>
@@ -165,8 +170,7 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('button');
   if (!b) return;
   if (b.dataset.view) { state.view = b.dataset.view; notice.textContent = ''; draw(); }
-  else if (b.id === 'skip7') skipTo(state.today + 7);
-  else if (b.id === 'skip30') skipTo(state.today + 30);
+  else if (b.dataset.returning !== undefined) { state.returning = !!b.dataset.returning; draw(); }
   else if (b.dataset.jump) skipTo(+b.dataset.jump);
   else if (b.dataset.give) { state.fresh = +b.dataset.give; run(cpp.markGiven(+b.dataset.give, state.today), 'Dose recorded.'); }
   else if (b.dataset.cancel) run(cpp.cancel(+b.dataset.cancel), 'Booking cancelled. The dose is back in stock.');

@@ -6,9 +6,19 @@ A vaccine booking system in C++17. The same code runs as a terminal program and,
 
 **[Try it in the browser](https://sushan-adhikari.github.io/Vaccine_Registration_System/)**
 
-![A vaccination card with two stamped doses beside a booking form](screenshot.png)
+![A vaccination card with one stamped dose beside the booking page](screenshot.png)
 
 I first wrote this in 2023 as my second-semester C++ project at Kathmandu University. That version is kept in [`legacy/`](legacy/). In December 2026 I rebuilt it, because the original only compiled with `conio.h` and had bugs worth learning from.
+
+## How to use it
+
+1. Press **Try it with a sample card**, or fill in a new card. Made-up details are fine, because everything stays in your browser.
+2. Choose a vaccine and a clinic, then press **Book**. The first free day is picked for you, with the right gap after the last dose.
+3. Press **Go to the appointment**, then **Get the dose**. The page moves to that day and stamps your card.
+4. Open **Clinic desk** to change the stock, see who is booked or find a person by name or phone. If a clinic has no stock, nobody can book there.
+5. Open **Emergencies** to add cases and call the most severe one first.
+
+![The clinic desk, with stock for each clinic and upcoming appointments](screenshot-desk.png)
 
 ## What changed
 
@@ -38,11 +48,17 @@ I first wrote this in 2023 as my second-semester C++ project at Kathmandu Univer
 
 ## Run it
 
+You need a C++17 compiler and Make. The web app also needs [Emscripten](https://emscripten.org/docs/getting_started/downloads.html) (`brew install emscripten` on a Mac) and Python 3 to serve it.
+
 ```bash
-make test     # build and run the tests
-make          # terminal app: ./build/vaccine
-make serve    # web app on http://localhost:8011 (needs Emscripten)
+git clone https://github.com/Sushan-Adhikari/Vaccine_Registration_System.git
+cd Vaccine_Registration_System
+make test     # build and run the tests, which should end with "46 of 46 checks passed"
+make && ./build/vaccine   # the terminal app
+make serve    # the web app on http://localhost:8011
 ```
+
+GitHub Actions runs the tests and publishes the page on every push.
 
 Set `VAX_STAFF_PIN` before starting the terminal app to use the staff menu.
 
