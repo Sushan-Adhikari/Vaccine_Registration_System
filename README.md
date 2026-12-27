@@ -17,6 +17,7 @@ I first wrote this in 2023 as my second-semester C++ project at Kathmandu Univer
 3. Press **Go to the appointment**, then **Get the dose**. The page moves to that day and stamps your card.
 4. Open **Clinic desk** to change the stock, rename a clinic, edit the doctors people can call, see who is booked or find a person by name or phone. If a clinic has no stock, nobody can book there.
 5. Open **Emergencies** to add cases and call the most severe one first.
+6. **[How it works](https://sushan-adhikari.github.io/Vaccine_Registration_System/#how)** shows the checks before a booking, the first free day, the queue, the search and the password scrambling, all calculated by the C++ code.
 
 ![The clinic desk, with stock for each clinic and upcoming appointments](screenshot-desk.png)
 

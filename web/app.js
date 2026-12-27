@@ -1,3 +1,4 @@
+import { howView, startHow } from './how.js';
 import createModule from './vax.js';
 
 const KEY = 'vaccine-registry-v1';
@@ -6,7 +7,7 @@ const main = document.getElementById('main');
 const notice = document.getElementById('notice');
 const realToday = Math.floor(Date.now() / 864e5);
 
-const state = { view: 'card', user: null, today: realToday, fresh: null };
+const state = { view: location.hash === '#how' ? 'how' : 'card', user: null, today: realToday, fresh: null };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   if (saved && cpp.load(saved.data).ok) Object.assign(state, { user: saved.user, today: Math.max(saved.today, realToday) });
@@ -149,8 +150,9 @@ function queueView() {
 function draw() {
   document.getElementById('today').textContent = fmt(state.today);
   for (const b of document.querySelectorAll('nav button')) b.toggleAttribute('aria-current', b.dataset.view === state.view);
-  main.innerHTML = { card: cardView, desk: deskView, queue: queueView }[state.view]();
+  main.innerHTML = { card: cardView, desk: deskView, queue: queueView, how: howView }[state.view]();
   drawClinics();
+  if (state.view === 'how') startHow(main, state.today);
 }
 
 function skipTo(day) { state.today = day; notice.textContent = ''; persist(); draw(); }
@@ -180,7 +182,7 @@ document.addEventListener('submit', ev => {
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button');
   if (!b) return;
-  if (b.dataset.view) { state.view = b.dataset.view; notice.textContent = ''; draw(); }
+  if (b.dataset.view) { state.view = b.dataset.view; history.replaceState(null, '', state.view === 'how' ? '#how' : location.pathname); notice.textContent = ''; draw(); }
   else if (b.dataset.returning !== undefined) { state.returning = !!b.dataset.returning; draw(); }
   else if (b.dataset.jump) skipTo(+b.dataset.jump);
   else if (b.dataset.give) { state.fresh = +b.dataset.give; run(cpp.markGiven(+b.dataset.give, state.today), 'Dose recorded.'); }
